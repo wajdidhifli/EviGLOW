@@ -1,5 +1,10 @@
 # EviGLOW
 
+[![PyPI version](https://img.shields.io/pypi/v/eviglow.svg)](https://pypi.org/project/eviglow/)
+[![Python versions](https://img.shields.io/pypi/pyversions/eviglow.svg)](https://pypi.org/project/eviglow/)
+[![GitHub tag](https://img.shields.io/github/v/tag/wajdidhifli/EviGLOW.svg)](https://github.com/wajdidhifli/EviGLOW/tags)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/wajdidhifli/EviGLOW/blob/main/LICENSE)
+
 **Interpretable additive drug–disease ranking with landmark-guided graph embeddings and closed-form kernel ridge evidence.**
 
 EviGLOW pairs an additive graph evidence decoder (`EviGLOW-Base`) with a closed-form, availability-gated kernel ridge spectral correction. Every prediction decomposes additively into intercept, entity propensities, local analogues, neighborhood densities, three-edge relational paths, diffusion-landmark overlap, and a spectral increment whose underlying unclipped estimate splits linearly into signed drug and disease contributions.
