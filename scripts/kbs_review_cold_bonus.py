@@ -88,7 +88,8 @@ def main() -> None:
 
         rep_dir = ROOT / f"artifacts/v6_rep_seed2027_{slug}"
         ref_oof = np.load(rep_dir / "full_oof_matrices.npz")
-        ms_json = json.loads((ROOT / f"manuscript/results/{slug}_2027.json").read_text())
+        ms_path = ROOT / f"manuscript/results/{slug}_2027.json"
+        ms_json = json.loads(ms_path.read_text()) if ms_path.exists() else None
 
         l0_mat = np.full((n_dis, n_drg), np.nan, dtype=np.float64)
         p0_mat = np.full((n_dis, n_drg), np.nan, dtype=np.float64)
@@ -161,10 +162,13 @@ def main() -> None:
                 "strata": strata,
             }
 
-        # Verify manuscript json match
-        ms_v6 = ms_json["metrics"]["v6_spectral"]
-        for k in ("nguyen_aupr", "nguyen_auc", "pooled_ap", "macro_disease_ap", "brier"):
-            np.testing.assert_allclose(arm_metrics["full_eviglow"][k], ms_v6[k], atol=1e-12, rtol=0)
+        # Optional cross-check against manuscript json if present locally
+        ms_matched = None
+        if ms_json is not None:
+            ms_v6 = ms_json["metrics"]["v6_spectral"]
+            for k in ("nguyen_aupr", "nguyen_auc", "pooled_ap", "macro_disease_ap", "brier"):
+                np.testing.assert_allclose(arm_metrics["full_eviglow"][k], ms_v6[k], atol=1e-12, rtol=0)
+            ms_matched = True
 
         boot = paired_disease_bootstrap(
             Y,
@@ -183,7 +187,7 @@ def main() -> None:
                 "max_abs_full_vs_oof": max_full_vs_oof,
                 "max_abs_base_vs_oof": max_base_vs_oof,
                 "max_abs_warm_full_vs_nobonus": max_warm_diff,
-                "matches_manuscript_json_1e12": True,
+                "matches_manuscript_json_1e12": ms_matched,
             },
             "arms": arm_metrics,
             "bootstrap": boot,

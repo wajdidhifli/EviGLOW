@@ -10,13 +10,31 @@ EviGLOW pairs an additive graph evidence decoder (`EviGLOW-Base`) with a closed-
 pip install eviglow
 ```
 
-For local development:
+For local development from GitHub:
 
 ```bash
 git clone https://github.com/wajdidhifli/EviGLOW.git
 cd EviGLOW
 pip install -e ".[dev]"
 ```
+
+### Gensim BLAS preflight (macOS / Apple Silicon)
+
+Some prebuilt `gensim==4.4.0` binaries (notably on macOS / Accelerate) suffer from a Cython BLAS ABI bug ([gensim#3665](https://github.com/piskvorky/gensim/issues/3665), fixed upstream in [gensim#3668](https://github.com/piskvorky/gensim/pull/3668)) that silently maps negative dot products to zero during Word2Vec warm-start training. Before training, verify your Gensim backend:
+
+```bash
+python -m eviglow.gensim_check
+```
+
+If the preflight fails, either install a Gensim build containing PR #3668 or build the isolated project-local overlay (requires Cython, setuptools, and a local C compiler; does not modify your global Python environment):
+
+```bash
+pip install cython
+python scripts/build_gensim_fix.py
+PYTHONPATH=.deps/gensim_sdotfix:. python -m eviglow.gensim_check
+```
+
+Then prefix training/reproduction commands with `PYTHONPATH=.deps/gensim_sdotfix:.`.
 
 ## Quickstart
 
@@ -48,22 +66,32 @@ print("Top positive spectral terms:", explanation["top_positive_spectral_terms"]
 
 Set `w_cold_tail=0.0` in `EviGLOW(...)` to run the **no-cold-bonus** variant (`L0 + 2X + 2.5 t(X)`).
 
-## Reproducing the Paper Benchmarks (Split B, `seed=2027`)
+## Reproducing the Paper Benchmarks (Split A & Split B)
 
-Benchmark matrices (`Fdataset`, `Cdataset`, `LRSSL`) follow the single-similarity releases from [thng4165/Drug-Repurposing](https://github.com/thng4165/Drug-Repurposing) (pinned commit `0f974f01a6d4a4747e671635c4f0d66e054534b8`). Place the dataset files under `data/`.
+### Prerequisites
+- Benchmark matrices (`Fdataset`, `Cdataset`, `LRSSL`) follow the single-similarity releases from [thng4165/Drug-Repurposing](https://github.com/thng4165/Drug-Repurposing) (pinned commit `0f974f01a6d4a4747e671635c4f0d66e054534b8`). Place the downloaded dataset files under `data/`.
+- Extracting the `LRSSL` archive requires **`bsdtar`** (pre-installed on macOS; install `libarchive-tools` on Debian/Ubuntu).
 
-1. **Full 10-fold Split B replication (`EviGLOW`, `EviGLOW-Base`, `OMC2`, spectral branch):**
+### Step-by-step commands
+
+1. **Split A (`seed=2026`) base decoder** (required for the Split A development table, the Split A $\lambda$ selection in `kbs_review_constant_bonus.py`, and Split A Fold 1 anchor recovery in `kbs_review_interpretability.py`):
+   ```bash
+   python -m eviglow.v5_calibrated --dataset Fdataset
+   python -m eviglow.v5_calibrated --dataset Cdataset
+   python -m eviglow.v5_calibrated --dataset LRSSL
+   ```
+2. **Full 10-fold Split B (`seed=2027`) replication (`EviGLOW`, `EviGLOW-Base`, `OMC2`, spectral branch):**
    ```bash
    python -m eviglow.v6_replication --dataset Fdataset --split-seed 2027
    python -m eviglow.v6_replication --dataset Cdataset --split-seed 2027
    python -m eviglow.v6_replication --dataset LRSSL --split-seed 2027
    ```
-2. **Matched Split B `DRDM` and `BNNR` baselines (and DRDM loss-exclusion sensitivity check):**
+3. **Matched Split B `DRDM` and `BNNR` baselines (plus DRDM loss-exclusion sensitivity check):**
    ```bash
    python scripts/kbs_review_drdm_bnnr.py --device cpu --threads 4
    python scripts/kbs_review_drdm_excl_loss.py --device cpu --threads 4
    ```
-3. **Split B ablations & interpretability checks:**
+4. **Split B ablations & interpretability checks:**
    ```bash
    python scripts/kbs_review_cold_bonus.py
    python scripts/kbs_review_constant_bonus.py
@@ -82,12 +110,11 @@ pytest
 If you use EviGLOW in your research, please cite:
 
 ```bibtex
-@article{dhifli2026eviglow,
-  author  = {Dhifli, Wajdi and Assi, Ali and Karabadji, Nour Elislem and Elati, Mohamed},
-  title   = {EviGLOW: Interpretable drug--disease ranking with landmark-guided graph embeddings and closed-form kernel ridge evidence},
-  journal = {Knowledge-Based Systems},
-  year    = {2026},
-  note    = {Submitted}
+@misc{dhifli2026eviglow,
+  author = {Dhifli, Wajdi and Assi, Ali and Karabadji, Nour Elislem and Elati, Mohamed},
+  title  = {EviGLOW: Interpretable drug--disease ranking with landmark-guided graph embeddings and closed-form kernel ridge evidence},
+  year   = {2026},
+  url    = {https://github.com/wajdidhifli/EviGLOW}
 }
 ```
 

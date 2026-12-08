@@ -48,9 +48,11 @@ def assert_word2vec_backend() -> dict[str, Any]:
     if failed:
         raise RuntimeError(
             "Gensim numerical preflight FAILED: " + repr(failed) + ". "
-            "This binary can replace dot(-1) with 0 (Gensim #3665). "
-            "Do not train or reuse its warm starts. Use the isolated repaired runtime "
-            "described in docs/GENSIM_REPAIR.md."
+            "This binary can replace dot(-1) with 0 (upstream Gensim issue #3665, "
+            "fixed in https://github.com/piskvorky/gensim/pull/3668). "
+            "Do not train or reuse its warm starts. Install a Gensim build containing PR #3668, "
+            "or build the isolated local overlay with `python scripts/build_gensim_fix.py` and run "
+            "with `PYTHONPATH=.deps/gensim_sdotfix:.` (see README.md)."
         )
     return result
 

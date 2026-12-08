@@ -47,7 +47,6 @@ eviglow/v4_calibrated.py
 eviglow/v6_dev.py
 
 # Legacy development scripts
-scripts/build_gensim_fix.py
 scripts/run_corrected_study.sh
 
 # Legacy development tests (keep core production & API tests tracked)
