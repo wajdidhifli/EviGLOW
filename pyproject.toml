@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eviglow"
+version = "0.1.0"
+description = "Interpretable additive drug-disease ranking with landmark-guided graph embeddings and closed-form kernel ridge evidence."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    {name = "Wajdi Dhifli", email = "wajdi.dhifli@univ-lille.fr"},
+    {name = "Ali Assi", email = "ali.assi@rit.edu"},
+    {name = "Nour Elislem Karabadji", email = "n.karabadji@ensti-annaba.dz"},
+    {name = "Mohamed Elati", email = "mohamed.elati@univ-lille.fr"},
+]
+keywords = [
+    "drug-repositioning",
+    "drug-repurposing",
+    "link-prediction",
+    "interpretable-machine-learning",
+    "graph-embeddings",
+    "kernel-ridge-regression",
+    "bioinformatics",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "scikit-learn>=1.3",
+    "torch>=2.0",
+    "gensim>=4.3",
+    "threadpoolctl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "build>=1.0",
+    "twine>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/wajdidhifli/EviGLOW"
+Repository = "https://github.com/wajdidhifli/EviGLOW"
+Issues = "https://github.com/wajdidhifli/EviGLOW/issues"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["eviglow"]
+
+[tool.setuptools.exclude-package-data]
+eviglow = [
+    ".DS_Store",
+    "availability_oof.py",
+    "availability_oof_report.py",
+    "multisource.py",
+    "multisource_report.py",
+    "multisource_study.py",
+    "omc2_oof.py",
+    "oof_uncertainty.py",
+    "reference_expansion.py",
+    "task_ablation.py",
+    "task_confirmation.py",
+    "task_confirmation_report.py",
+    "task_head_refit.py",
+    "task_initialization.py",
+    "task_pipeline_full.py",
+    "task_ranking.py",
+    "task_ranking_encoder.py",
+    "v3_oof.py",
+    "v3_study.py",
+    "v4_calibrated.py",
+    "v6_dev.py",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
