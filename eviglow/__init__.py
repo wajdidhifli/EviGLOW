@@ -4,10 +4,10 @@ from eviglow.api import EviGLOW
 from eviglow.drdm_baseline import run_drdm_fold
 from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits
-from eviglow.v6_replication import LOCKED_FORMULA, apply_locked_spectral_formula
-from eviglow.v6_spectral import compute_spectral_evidence_matrix
+from eviglow.benchmark import LOCKED_FORMULA, apply_locked_spectral_formula
+from eviglow.spectral import compute_spectral_evidence_matrix
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",

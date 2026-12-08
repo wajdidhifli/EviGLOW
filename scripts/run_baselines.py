@@ -30,7 +30,7 @@ from eviglow.bnnr import SETTINGS as BNNR_SETTINGS, build_bnnr_input, complete a
 from eviglow.drdm_baseline import DRDM_DEFAULTS, run_drdm_fold
 from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs, load_benchmark_dataset
-from eviglow.v3_model import clean_similarity_matrix
+from eviglow.similarity import clean_similarity_matrix
 
 
 def macro_disease_ap(y_true: np.ndarray, scores: np.ndarray) -> float:

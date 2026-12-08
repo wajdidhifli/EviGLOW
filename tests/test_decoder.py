@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from eviglow.task_evidence import features as sort_top3_features, kernels as top3_kernels, reference_index
-from eviglow.v5_calibrated import (
+from eviglow.decoder import (
     V5CalibratedModel,
     build_dense_diffusion_glow_prior,
     compute_raw_multihop_priors,
@@ -99,7 +99,7 @@ def test_explain_v5_pair_additive_identity_and_nonnegativity():
 
 
 def test_predict_v5_pairs_with_refresh():
-    from eviglow.v5_calibrated import predict_v5_pairs
+    from eviglow.decoder import predict_v5_pairs
 
     nd, nr, Sd, Sr, supp = _toy_data()
     T, landmarks = build_dense_diffusion_glow_prior(nd, nr, supp, Sd, Sr, num_anchors=12)

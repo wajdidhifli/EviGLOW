@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eviglow"
-version = "0.1.0"
+version = "0.1.1"
 description = "Interpretable additive drug-disease ranking with landmark-guided graph embeddings and closed-form kernel ridge evidence."
 readme = "README.md"
 license = "MIT"

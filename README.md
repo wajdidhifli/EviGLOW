@@ -20,15 +20,17 @@ pip install -e ".[dev]"
 
 ### Gensim BLAS preflight (macOS / Apple Silicon)
 
-Some prebuilt `gensim==4.4.0` binaries (notably on macOS / Accelerate) suffer from a Cython BLAS ABI bug ([gensim#3665](https://github.com/piskvorky/gensim/issues/3665), fixed upstream in [gensim#3668](https://github.com/piskvorky/gensim/pull/3668)) that silently maps negative dot products to zero during Word2Vec warm-start training. Before training, verify your Gensim backend:
+Some prebuilt `gensim==4.4.0` binaries (notably on macOS / Accelerate) suffer from a Cython BLAS ABI bug ([gensim#3665](https://github.com/piskvorky/gensim/issues/3665); a fix is proposed in [gensim#3668](https://github.com/piskvorky/gensim/pull/3668)) that silently maps dot products of `-1.0` to `0.0` during Word2Vec warm-start training. Before training, verify your Gensim backend:
 
 ```bash
 python -m eviglow.gensim_check
 ```
 
-If the preflight fails, either install a Gensim build containing PR #3668 or build the isolated project-local overlay (requires Cython, setuptools, and a local C compiler; does not modify your global Python environment):
+If the preflight fails, either install a Gensim build incorporating PR #3668 or build the isolated project-local overlay using [`scripts/build_gensim_fix.py`](https://github.com/wajdidhifli/EviGLOW/blob/main/scripts/build_gensim_fix.py) from the GitHub repository (not bundled in the PyPI wheel; requires Cython, setuptools, and a local C compiler, and does not modify your global Python environment):
 
 ```bash
+# If installed from PyPI rather than a git clone, fetch the helper script first:
+# mkdir -p scripts && curl -fsSL https://raw.githubusercontent.com/wajdidhifli/EviGLOW/main/scripts/build_gensim_fix.py -o scripts/build_gensim_fix.py
 pip install cython
 python scripts/build_gensim_fix.py
 PYTHONPATH=.deps/gensim_sdotfix:. python -m eviglow.gensim_check
@@ -74,29 +76,29 @@ Set `w_cold_tail=0.0` in `EviGLOW(...)` to run the **no-cold-bonus** variant (`L
 
 ### Step-by-step commands
 
-1. **Split A (`seed=2026`) base decoder** (required for the Split A development table, the Split A $\lambda$ selection in `kbs_review_constant_bonus.py`, and Split A Fold 1 anchor recovery in `kbs_review_interpretability.py`):
+1. **Split A (`seed=2026`) base decoder** (required for the Split A development table, the Split A $\lambda$ selection in `scripts/constant_cold_offset.py`, and Split A Fold 1 anchor recovery in `scripts/interpretability_masking.py`):
    ```bash
-   python -m eviglow.v5_calibrated --dataset Fdataset
-   python -m eviglow.v5_calibrated --dataset Cdataset
-   python -m eviglow.v5_calibrated --dataset LRSSL
+   python -m eviglow.decoder --dataset Fdataset
+   python -m eviglow.decoder --dataset Cdataset
+   python -m eviglow.decoder --dataset LRSSL
    ```
 2. **Full 10-fold Split B (`seed=2027`) replication (`EviGLOW`, `EviGLOW-Base`, `OMC2`, spectral branch):**
    ```bash
-   python -m eviglow.v6_replication --dataset Fdataset --split-seed 2027
-   python -m eviglow.v6_replication --dataset Cdataset --split-seed 2027
-   python -m eviglow.v6_replication --dataset LRSSL --split-seed 2027
+   python -m eviglow.benchmark --dataset Fdataset --split-seed 2027
+   python -m eviglow.benchmark --dataset Cdataset --split-seed 2027
+   python -m eviglow.benchmark --dataset LRSSL --split-seed 2027
    ```
 3. **Matched Split B `DRDM` and `BNNR` baselines (plus DRDM loss-exclusion sensitivity check):**
    ```bash
-   python scripts/kbs_review_drdm_bnnr.py --device cpu --threads 4
-   python scripts/kbs_review_drdm_excl_loss.py --device cpu --threads 4
+   python scripts/run_baselines.py --device cpu --threads 4
+   python scripts/drdm_loss_sensitivity.py --device cpu --threads 4
    ```
 4. **Split B ablations & interpretability checks:**
    ```bash
-   python scripts/kbs_review_cold_bonus.py
-   python scripts/kbs_review_constant_bonus.py
-   python scripts/kbs_review_landmark_ablation.py
-   python scripts/kbs_review_interpretability.py
+   python scripts/cold_bonus_ablation.py
+   python scripts/constant_cold_offset.py
+   python scripts/landmark_ablation.py
+   python scripts/interpretability_masking.py
    ```
 
 ## Tests

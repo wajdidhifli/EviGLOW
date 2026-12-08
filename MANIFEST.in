@@ -1,7 +1,7 @@
 include LICENSE README.md pyproject.toml setup.py
 recursive-include eviglow *.py
 prune tests
-include tests/test_public_api.py tests/test_v5_calibrated.py tests/test_v6_spectral.py tests/test_v6_replication.py tests/test_bnnr.py tests/test_omc2.py tests/test_eviglow.py
+include tests/test_public_api.py tests/test_decoder.py tests/test_spectral.py tests/test_benchmark.py tests/test_bnnr.py tests/test_omc2.py tests/test_eviglow.py
 exclude eviglow/availability_oof.py eviglow/availability_oof_report.py eviglow/multisource.py eviglow/multisource_report.py eviglow/multisource_study.py eviglow/omc2_oof.py eviglow/oof_uncertainty.py eviglow/reference_expansion.py eviglow/task_ablation.py eviglow/task_confirmation.py eviglow/task_confirmation_report.py eviglow/task_head_refit.py eviglow/task_initialization.py eviglow/task_pipeline_full.py eviglow/task_ranking.py eviglow/task_ranking_encoder.py eviglow/v3_oof.py eviglow/v3_study.py eviglow/v4_calibrated.py eviglow/v6_dev.py
 prune artifacts
 prune data

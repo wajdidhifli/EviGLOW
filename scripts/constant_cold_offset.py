@@ -21,7 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs, load_benchmark_dataset
-from eviglow.v6_spectral import compute_spectral_evidence_matrix
+from eviglow.spectral import compute_spectral_evidence_matrix
 
 
 def macro_ap(y: np.ndarray, s: np.ndarray) -> float:

@@ -36,8 +36,8 @@ from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs, load_benchmark_dataset
 from eviglow.table_a import fold_seed_schedule
 from eviglow.task_pipeline import episode_partitions, mean_logits
-from eviglow.v5_calibrated import VARIANTS, predict_v5_pairs, train_v5_episode
-from eviglow.v6_replication import apply_locked_spectral_formula
+from eviglow.decoder import VARIANTS, predict_v5_pairs, train_v5_episode
+from eviglow.benchmark import apply_locked_spectral_formula
 
 
 def _load_stage_npz_json(stage_dir: Path, key: str) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
@@ -66,7 +66,7 @@ def paired_disease_bootstrap(
     n_rep: int = 2000,
     seed: int = 2026,
 ) -> dict[str, Any]:
-    """2,000-draw paired disease-level bootstrap matching eviglow.v6_replication."""
+    """2,000-draw paired disease-level bootstrap matching eviglow.benchmark."""
     rng = np.random.default_rng(seed)
     n_dis = y_true.shape[0]
     obs_a = compute_nguyen_full_matrix_metrics(y_true, scores_a)["nguyen_aupr"]

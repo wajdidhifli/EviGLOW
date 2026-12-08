@@ -39,7 +39,7 @@ from eviglow.semantic_encoder import _sgns
 from eviglow.table_a import fold_seed_schedule
 from eviglow.task_evidence import kernels as top3_kernels, reference_index
 from eviglow.task_pipeline import PARENT as FDATASET_PARENT, episode_partitions, mean_logits
-from eviglow.v3_model import clean_similarity_matrix
+from eviglow.similarity import clean_similarity_matrix
 
 DEFAULT_OUTPUT = Path("artifacts/v5_fdataset_oof")
 
@@ -660,6 +660,89 @@ VARIANTS: dict[str, dict[str, Any]] = {
 }
 
 
+def _build_split_a_episode_inputs_from_scratch(
+    data: BenchmarkDataset,
+    cfg: dict[str, Any],
+    outer: dict[str, np.ndarray],
+    fold: int,
+) -> list[tuple]:
+    """Build Split A episode warm starts and GLOW/walk initializations from scratch (no private caches required)."""
+    from eviglow.encoder import prepare_sgns_warm_start, train_joint_encoder
+    from eviglow.graph import (
+        build_training_graph,
+        compute_group_distance_targets,
+        generate_weighted_random_walks,
+        select_farthest_landmarks_weighted,
+        sparsify_similarity_union_topk,
+    )
+
+    sched = fold_seed_schedule(cfg, fold)
+    parts = episode_partitions(
+        outer["train_pairs"], outer["train_labels"], outer["test_pairs"], seed=int(sched["head_seed"])
+    )
+    dis_edges = sparsify_similarity_union_topk(data.disease_sim, k=int(cfg["sparsify_k"]))
+    drg_edges = sparsify_similarity_union_topk(data.drug_sim, k=int(cfg["sparsify_k"]))
+
+    ep_inputs = []
+    for e, (support, queries, labels) in enumerate(parts):
+        ep_seed = int(sched["stage_seeds"][f"outer_cf_{e}"])
+        graph = build_training_graph(
+            data.n_diseases, data.n_drugs, support, dis_edges, drg_edges, eps_min=float(cfg["eps_min_weight"])
+        )
+        landmarks = select_farthest_landmarks_weighted(
+            graph["dist_csr"], num_landmarks=int(cfg["n_clusters_K"]), seed=int(cfg["seed"])
+        )
+        groups = [np.array([int(lm)], dtype=np.int64) for lm in landmarks]
+        D_graph, _ = compute_group_distance_targets(
+            graph["dist_csr"], groups, unreach_penalty=float(cfg["unreach_penalty"])
+        )
+        walks = generate_weighted_random_walks(
+            graph["walk_csr"], num_walks=int(cfg["num_walks"]), walk_length=int(cfg["walk_length"]), seed=ep_seed
+        )
+        ws = prepare_sgns_warm_start(
+            walks,
+            graph["walk_csr"].shape[0],
+            embedding_dim=int(cfg["embedding_dim_d"]),
+            window=int(cfg["w2v_window"]),
+            negative=int(cfg["w2v_negative"]),
+            w2v_epochs=int(cfg["w2v_epochs"]),
+            seed=ep_seed,
+        )
+        init_glow: dict[str, np.ndarray] = {}
+        init_walk: dict[str, np.ndarray] = {}
+        for lam, state_out in ((5.0, init_glow), (0.0, init_walk)):
+            train_joint_encoder(
+                [],
+                graph["walk_csr"].shape[0],
+                groups,
+                D_graph,
+                embedding_dim=int(cfg["embedding_dim_d"]),
+                window=int(cfg["w2v_window"]),
+                negative=int(cfg["w2v_negative"]),
+                w2v_epochs=int(cfg["w2v_epochs"]),
+                joint_epochs=int(cfg["joint_epochs"]),
+                steps_per_epoch=int(cfg["steps_per_epoch"]),
+                batch_size=int(cfg["batch_size"]),
+                lr=float(cfg["lr"]),
+                weight_decay=float(cfg["weight_decay"]),
+                lambda_struct=lam,
+                grad_clip=float(cfg["grad_clip"]),
+                seed=ep_seed,
+                prefer_mps=False,
+                precomputed_warm_start=ws,
+                monitor_checkpoints=tuple(cfg["monitor_checkpoints"]),
+                monitor_sample_size=int(cfg["monitor_sample_size"]),
+                selected_state=state_out,
+            )
+        f_g = compute_evidence_features(init_glow["Z"], data.n_diseases, support, queries, aggregations=("top3",))["top3"]
+        h_g = fit_head(f_g, labels, "available_rescaled", lambda_head=1e-4)
+        f_w = compute_evidence_features(init_walk["Z"], data.n_diseases, support, queries, aggregations=("top3",))["top3"]
+        h_w = fit_head(f_w, labels, "available_rescaled", lambda_head=1e-4)
+        fg = _calibrate_sgns_gamma(init_glow["Z"], ws, h_g, support, queries, labels, data.n_diseases, ep_seed)
+        ep_inputs.append((e, support, queries, labels, ws, init_glow, init_walk, h_g, h_w, fg, ep_seed))
+    return ep_inputs
+
+
 def _load_dataset_episode_inputs(
     repo_root: Path,
     dataset_name: str,
@@ -667,12 +750,16 @@ def _load_dataset_episode_inputs(
     splits: dict[str, Any],
     fold: int,
 ) -> tuple[dict[str, np.ndarray], list[tuple]]:
-    """Load cached exact SGNS warm starts & GLOW/walk initializations for Fdataset/Cdataset/LRSSL without rewriting history."""
+    """Load cached Split A SGNS/GLOW initializations if present locally, else build deterministically from scratch."""
     outer = extract_fold_pairs(data.didr, splits["fold_matrix"], fold)
 
     if dataset_name == "Fdataset":
         parent_root = repo_root / FDATASET_PARENT
-        manifest = legacy.read(parent_root / "run_manifest.json")
+        manifest_path = parent_root / "run_manifest.json"
+        if not manifest_path.exists():
+            cfg = cd.locked_config(dataset_name, repo_root)
+            return outer, _build_split_a_episode_inputs_from_scratch(data, cfg, outer, fold)
+        manifest = legacy.read(manifest_path)
         cfg = manifest["identity"]["config"]
         parent = StageStore(parent_root, manifest["identity"])
         sched = fold_seed_schedule(cfg, fold)
@@ -694,17 +781,20 @@ def _load_dataset_episode_inputs(
             ep_inputs.append((e, support, queries, labels, ws, init_glow, init_walk, h_g, h_w, fg, ep_seed))
         return outer, ep_inputs
 
-    # Cdataset or LRSSL: reuse cross_dataset smoke (fold==0) / full child stores (fold>=1)
+    # Cdataset or LRSSL: reuse cross_dataset caches if present, else build from scratch
     slug = dataset_name.lower()
     cfg = cd.locked_config(dataset_name, repo_root)
-    sched = fold_seed_schedule(cfg, fold)
-    parts = episode_partitions(outer["train_pairs"], outer["train_labels"], outer["test_pairs"], seed=int(sched["head_seed"]))
-
     if fold == 0:
         fold_dir = repo_root / f"artifacts/cross_dataset_{slug}_fold1_smoke"
     else:
         fold_dir = repo_root / f"artifacts/cross_dataset_{slug}_full_oof_seed2026/folds/fold{fold + 1:02d}"
-    manifest = legacy.read(fold_dir / "run_manifest.json")
+    manifest_path = fold_dir / "run_manifest.json"
+    if not manifest_path.exists():
+        return outer, _build_split_a_episode_inputs_from_scratch(data, cfg, outer, fold)
+
+    sched = fold_seed_schedule(cfg, fold)
+    parts = episode_partitions(outer["train_pairs"], outer["train_labels"], outer["test_pairs"], seed=int(sched["head_seed"]))
+    manifest = legacy.read(manifest_path)
     store = StageStore(fold_dir, manifest["identity"])
 
     ep_inputs = []
@@ -924,10 +1014,10 @@ def main() -> None:
     p.add_argument("--dataset", default="Fdataset", choices=["Fdataset", "Cdataset", "LRSSL"])
     p.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1])
     p.add_argument("--outdir", type=Path)
-    p.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2])
-    p.add_argument("--variants", nargs="+", type=str, default=None)
+    p.add_argument("--folds", nargs="+", type=int, default=list(range(10)))
+    p.add_argument("--variants", nargs="+", type=str, default=["v5_multihop_glow_staticT"])
     args = p.parse_args()
-    out = args.outdir or (args.repo_root / f"artifacts/v5_{args.dataset.lower()}_oof")
+    out = args.outdir or (args.repo_root / f"artifacts/v5_{args.dataset.lower()}_full_10fold")
     res = run_dataset_folds(
         args.dataset,
         args.repo_root,

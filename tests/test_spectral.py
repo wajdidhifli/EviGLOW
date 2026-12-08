@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from eviglow.v6_spectral import (
+from eviglow.spectral import (
     compute_spectral_evidence_matrix,
     extract_spectral_pair_features,
     transform_spectral_tail,

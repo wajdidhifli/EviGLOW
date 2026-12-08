@@ -23,15 +23,15 @@ from eviglow.cross_dataset import locked_config
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs, load_benchmark_dataset
 from eviglow.table_a import fold_seed_schedule
 from eviglow.task_pipeline import episode_partitions, mean_logits
-from eviglow.v3_model import clean_similarity_matrix
-from eviglow.v5_calibrated import (
+from eviglow.similarity import clean_similarity_matrix
+from eviglow.decoder import (
     VARIANTS,
     _load_dataset_episode_inputs,
     predict_v5_pairs,
     train_v5_episode,
 )
-from eviglow.v6_replication import apply_locked_spectral_formula
-from eviglow.v6_spectral import _knn_impute_zero_slices, compute_spectral_evidence_matrix, transform_spectral_tail
+from eviglow.benchmark import apply_locked_spectral_formula
+from eviglow.spectral import _knn_impute_zero_slices, compute_spectral_evidence_matrix, transform_spectral_tail
 
 
 def _load_stage_npz_json(stage_dir: Path, key: str) -> tuple[dict[str, np.ndarray], dict[str, Any]]:

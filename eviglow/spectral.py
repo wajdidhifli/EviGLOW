@@ -17,7 +17,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss
 from eviglow.bnnr_full import full_ranking_metrics
 from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs
-from eviglow.v3_model import clean_similarity_matrix
+from eviglow.similarity import clean_similarity_matrix
 
 
 def transform_spectral_tail(rel_x: np.ndarray, scale: float = 50.0) -> np.ndarray:
@@ -197,7 +197,7 @@ def reproduce_and_audit_closed_form_probe(
     n_glow_iters: int = 0,
 ) -> dict[str, Any]:
     """Reproduce the closed-form (nit=0) spectral probe from versioned code and verify fold isolation."""
-    from eviglow.v5_report import load_all_dataset_matrices
+    from eviglow.reporting import load_all_dataset_matrices
 
     report: dict[str, Any] = {}
     for ds in datasets:

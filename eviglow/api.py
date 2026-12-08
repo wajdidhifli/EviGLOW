@@ -25,15 +25,15 @@ from eviglow.graph import (
 )
 from eviglow.heads import compute_evidence_features
 from eviglow.task_pipeline import episode_partitions, mean_logits
-from eviglow.v3_model import clean_similarity_matrix
-from eviglow.v5_calibrated import (
+from eviglow.similarity import clean_similarity_matrix
+from eviglow.decoder import (
     VARIANTS,
     _calibrate_sgns_gamma,
     predict_v5_pairs,
     train_v5_episode,
 )
-from eviglow.v6_replication import LOCKED_FORMULA, apply_locked_spectral_formula
-from eviglow.v6_spectral import _knn_impute_zero_slices, compute_spectral_evidence_matrix
+from eviglow.benchmark import LOCKED_FORMULA, apply_locked_spectral_formula
+from eviglow.spectral import _knn_impute_zero_slices, compute_spectral_evidence_matrix
 
 
 class EviGLOW:
@@ -327,7 +327,7 @@ class EviGLOW:
             ep_logits.append(logit_e)
             with torch.no_grad():
                 from eviglow.task_evidence import reference_index
-                from eviglow.v5_calibrated import fast_top3_features
+                from eviglow.decoder import fast_top3_features
 
                 ref_idx = reference_index(self.n_diseases_, self.n_drugs_, self.train_pos_)
                 supp_mat = torch.zeros((self.n_diseases_, self.n_drugs_), dtype=torch.float32)

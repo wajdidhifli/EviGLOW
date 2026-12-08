@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from eviglow.v6_replication import (
+from eviglow.benchmark import (
     apply_locked_spectral_formula,
     conditional_disease_bootstrap,
     verify_split_seed_unseen,

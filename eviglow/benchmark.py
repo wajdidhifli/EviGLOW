@@ -43,14 +43,14 @@ from eviglow.provenance import (
 )
 from eviglow.table_a import fold_seed_schedule
 from eviglow.task_pipeline import episode_partitions, mean_logits
-from eviglow.v5_calibrated import (
+from eviglow.decoder import (
     VARIANTS,
     _calibrate_sgns_gamma,
     predict_v5_pairs,
     train_v5_episode,
 )
-from eviglow.v5_report import anchored_nguyen_aupr, load_all_dataset_matrices
-from eviglow.v6_spectral import (
+from eviglow.reporting import anchored_nguyen_aupr, load_all_dataset_matrices
+from eviglow.spectral import (
     compute_spectral_evidence_matrix,
     extract_spectral_pair_features,
     reproduce_and_audit_closed_form_probe,

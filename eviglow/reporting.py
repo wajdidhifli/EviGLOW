@@ -17,8 +17,8 @@ from eviglow.bnnr_full import full_ranking_metrics
 from eviglow.checkpoints import atomic_json
 from eviglow.metrics import compute_nguyen_full_matrix_metrics
 from eviglow.provenance import build_table_a_splits, extract_fold_pairs, load_benchmark_dataset
-from eviglow.v3_model import clean_similarity_matrix
-from eviglow.v5_calibrated import (
+from eviglow.similarity import clean_similarity_matrix
+from eviglow.decoder import (
     VARIANTS,
     _load_dataset_episode_inputs,
     compute_raw_multihop_priors,

@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / ".deps/gensim_sdotfix"))
 sys.path.insert(0, str(ROOT))
 
 from eviglow.provenance import load_benchmark_dataset
-from eviglow.v6_replication import compute_all_endpoint_metrics
+from eviglow.benchmark import compute_all_endpoint_metrics
 
 
 def paired_disease_bootstrap(
@@ -27,7 +27,7 @@ def paired_disease_bootstrap(
     n_rep: int = 2000,
     seed: int = 2026,
 ) -> dict[str, Any]:
-    """Exact paired disease-row bootstrap matching eviglow.v6_replication.conditional_disease_bootstrap."""
+    """Exact paired disease-row bootstrap matching eviglow.benchmark.conditional_disease_bootstrap."""
     rng = np.random.default_rng(seed)
     n_dis = Y.shape[0]
     boot_idx = rng.integers(0, n_dis, size=(n_rep, n_dis))
